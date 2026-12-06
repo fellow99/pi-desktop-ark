@@ -5,7 +5,7 @@
 > （应用 → 反向 → 受影响文件 SHA-256 逐条还原）· 按**被 patch 的上游 tag** 建目录 ·
 > 只在**独立 detached worktree** 里生成 · 每条登记「触发条件 / 实施时机 / 替代方案」。
 
-> **现状（2026-12-01）**：**6 条**补丁，`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` 保留可追溯，当前目录 **`patches/v0.20.0/`**（被 patch 的上游 `pi-web` tag `v0.20.0` `ef517d7c`）。
+> **现状（2026-12-06）**：**6 条**补丁，`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` 保留可追溯，当前目录 **`patches/v0.21.0/`**（被 patch 的上游 `pi-web` tag `v0.21.0` `0b010e2d`）。
 > **301 退场（2026-11-24）**：`0007-sync-daemon-settings-tab` 已移除（中枢服务同步对接由 `pi-desktop` 单独提供，本工程不再内嵌 sync-daemon）；故目录内编号保留空洞（0006 早在 v0.12.1 并入 0005，0007 本轮退役），不复用既有编号。
 > **v0.14.1 重出记录**：上游 **#1462** 在 `components/DirectoryPicker.tsx` 新增 backdrop 按下追踪
 > （`backdropPressRef`/`createBackdropPressRef`）并把 `canSelect` 并入 `!loading`、移除 `canCreate`，
@@ -21,7 +21,28 @@
 `scripts/assemble-payload.mjs` 的 `PI_WEB_PATCH_TAG`。
 
 
-## 0.0 v0.20.0 rebase 记录（2026-12-01）
+## 0.0 v0.21.0 rebase 记录（2026-12-06）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.21.0`**（`0b010e2df52dfedc249a9b573190c46cd7048efb`，annotated tag `e483da43b795eed115a893e000662cf791de14c3`，`Release v0.21.0`）· `pi` tag **`v1.8.0`**（`867444aa64f64a5dd69efe74a620530fa5fd37ea`） |
+| 生成方式 | 独立 detached worktree `git worktree add --detach ../.tmp/wt-021 v0.21.0`；逐条 `git apply --reject`（冲突条目手工重放）→ `git add` → `git commit` → `git diff HEAD^ HEAD > patches/v0.21.0/<同名>.patch`；**未经 PowerShell 重定向**，全目录 **UTF-8 / LF** |
+| 上游变更（v0.20.0→v0.21.0） | 373 文件，+28978/−13403 |
+| 冲突与处置 | 本仓 **2 条**（`0003`、`0005`）上下文漂移；四端合计 6/16 条需手工重放 |
+| 验证 | ① pristine v0.21.0 上按文件名排序**依次** `git apply --check` + `git apply` 全绿（6/6；后序补丁依赖前序已应用）；② 反序 `git apply --reverse` 后 `git status --porcelain` 为空；③ i18n 键集校验：`Object.keys(enMessages)` ⊆ `en` / `zh-CN` / `zh-TW` / `ko` 各语言包键集 |
+
+### 本轮变更
+
+| 补丁 | 变更 |
+|---|---|
+| `0001-terminal-capability-unsupported` | 无冲突，重生成（`app/api/terminal/route.ts`、`lib/terminal-capability.ts` 上游本轮零改动） |
+| `0002-cwd-sandbox-root-from-hos-roots` | 无冲突，重生成（`app/api/cwd/browse/route.ts`、`lib/directory-browser.ts` 上游零改动） |
+| `0003-cwd-hdc-path-alias-normalize` | **上下文漂移，手工重放**：上游 0.21.0 把 `app/api/agent/new/route.ts` / `app/api/cwd/validate/route.ts` 的错误构造改用 `refusal` / `httpErrorStatus` / `cwdMissingBody`，致本补丁 hunk 拒绝。处置：在上游新版上重放本补丁的 `normalizeHosSandboxPath` 归一化，并**保留上游 `cwdMissingBody` 的 missing-cwd 语义**（ENOENT/ENOTDIR 仍返回 `cwdMissingBody`，叠加本补丁的 `hint`）；`app/api/cwd/browse/route.ts` 可干净应用 |
+| `0004-session-export-runtime-identity-guard` | 无冲突，重生成（`app/api/sessions/[id]/export/route.ts` 上游零改动） |
+| `0005-directory-picker` | **上下文漂移，三方合并重放**（base=v0.20.0 / ours=本补丁 / theirs=v0.21.0）：保留本补丁的「主目录 Tab + 无自由路径输入 + 权限归因」，**采纳上游的 `motion-open-*` 类与 `var(--danger)` token**，并**保留上游新增的 `browseRef` 乱序响应守卫**（与本补丁的 `navigateTo(directory, rootId)` 合流）；`lib/i18n/messages/{en,ko}.ts` 补入本补丁新增的 6 个 `directoryPicker.*` 键（`zh-CN` / `zh-TW` 可干净应用） |
+| `0008-system-back` | 无冲突，重生成。上游重构 `components/AppShell.tsx`，本补丁 `pi-back` 监听 hunk 上下文完整 |
+
+## 0.0b v0.20.0 rebase 记录（2026-12-01）
 
 | 项 | 内容 |
 |---|---|
@@ -42,7 +63,7 @@
 | `0005-directory-picker` | 无冲突，重生成。`components/DirectoryPicker.tsx`、`app/api/cwd/browse/route.ts`、`app/api/host/perm/route.ts`（本补丁新建）、`lib/directory-browser.ts` 上游零改动；`lib/i18n/messages/*.ts` 上游新增键与本补丁键无重叠 |
 | `0008-system-back` | 无冲突，仅 hunk 行号随上游更新（`@ -507` → `@ -511`）。上游给 `components/AppShell.tsx` **新增** `handleFileEntryMoved` / `handleFileEntryDeleted` 回调，未触碰 `popstate` / 面板开合逻辑，语义不变 |
 
-## 0.0b v0.19.0 rebase 记录（2026-11-27）
+## 0.0c v0.19.0 rebase 记录（2026-11-27）
 
 | 项 | 内容 |
 |---|---|
@@ -63,7 +84,7 @@
 | `0005-directory-picker` | **1 处上下文冲突**：同 HOS `0001`，上游把 `components/DirectoryPicker.tsx` 的 `createDirectory` 改用 `readJsonOrThrow` 并把两处错误处理改为 `errorMessage(cause)`。处置：`--exclude=components/DirectoryPicker.tsx` 应用其余文件后，在 v0.19.0 上重放该文件（上游 5 处改动逐一采纳：2 条 import + `createDirectory` + 2 处 `errorMessage(cause)`；`loadDirectories` 仍保留本补丁的 `BrowseError`，需读回 `code`/`permission`/`canRequest`）。补丁 43570 B |
 | `0008-system-back` | 无冲突（上游 `components/AppShell.tsx` +45/−22 不在本补丁上下文区间），（**重生成**：hunk 内容逐字不变，`index` 哈希与 hunk 行号随上游重排） |
 
-## 0.0c v0.18.0 rebase 记录（2026-11-22）
+## 0.0d v0.18.0 rebase 记录（2026-11-22）
 
 | 项 | 内容 |
 |---|---|
