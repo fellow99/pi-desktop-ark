@@ -107,7 +107,15 @@ const TAR_ROOT = 'pi-web';
  * `payload/README.md` 刻意不投放（文档不进载荷）。
  */
 const APP_PAYLOAD_DIR = path.join(PROJECT_ROOT, 'payload');
-const APP_PAYLOAD_ENTRIES = ['pi-web-launch.js', 'env.js', 'extensions', 'skills', 'config', 'jitless'];
+/**
+ * 插件宿主（014-plugin-platform）：`payload/plugin-host.js` 是本工程的启动器，宿主实现来自
+ * `../pi-desktop/packages/plugin-host`（同一份 npm 包，四端共用）。包未构建时**不阻断组装**，
+ * 只提示插件平台在本载荷中不可用 —— 载荷的其余部分与会话功能不依赖它。
+ */
+const PLUGIN_HOST_PACKAGE = path.join(PROJECT_ROOT, '..', 'pi-desktop', 'packages', 'plugin-host');
+const PLUGIN_HOST_STAGE = 'plugin-host';
+
+const APP_PAYLOAD_ENTRIES = ['pi-web-launch.js', 'plugin-host.js', 'env.js', 'extensions', 'skills', 'config', 'jitless'];
 
 // ── 命令行解析 ────────────────────────────────────────────────────────────────
 function parseArgs(argv) {
@@ -1085,9 +1093,45 @@ async function stageBridgeFiles(files, targetDir, label) {
  * `report.target.entryPresent=false`、真机上启动器 `require('./env.js')` 直接失败。
  * @returns {{ root: string, files: Array<{rel: string, abs: string, bytes: number}>, missing: string[] }}
  */
+
+/**
+ * 收集宿主的投放清单：`<payload>/plugin-host/**` ← `pi-desktop/packages/plugin-host/{dist,package.json}`。
+ * 缺包返回 `{ok:false, reason}`，由调用方降级并留痕（不抛）。
+ */
+function collectPluginHostStage() {
+  if (!fs.existsSync(PLUGIN_HOST_PACKAGE)) {
+    return { ok: false, reason: `${PLUGIN_HOST_PACKAGE} 不存在` };
+  }
+  const dist = path.join(PLUGIN_HOST_PACKAGE, 'dist');
+  const manifest = path.join(PLUGIN_HOST_PACKAGE, 'package.json');
+  if (!fs.existsSync(dist) || !fs.existsSync(manifest)) {
+    return { ok: false, reason: 'dist/ 或 package.json 缺失（未构建）' };
+  }
+  const files = [];
+  for (const child of walkTree(dist).filter((f) => f.error === undefined)) {
+    const rel = path.join(PLUGIN_HOST_STAGE, path.relative(dist, child.abs)).split(path.sep).join('/');
+    files.push({ rel, abs: child.abs, bytes: child.bytes });
+  }
+  files.push({ rel: path.join(PLUGIN_HOST_STAGE, 'package.json').split(path.sep).join('/'), abs: manifest, bytes: fs.statSync(manifest).size });
+  return { ok: true, root: PLUGIN_HOST_PACKAGE, files };
+}
+
 function collectAppPayloadFiles(appDir) {
   const files = [];
   const missing = [];
+  /*
+   * 插件宿主（014-plugin-platform）：`payload/plugin-host.js` 是启动器，宿主实现来自
+   * `../pi-desktop/packages/plugin-host`（四端同一份 npm 包）。包未构建时不阻断组装 ——
+   * 载荷其余部分与会话功能不依赖它，但插件平台在本载荷中不可用，必须在日志里说清楚
+   * （「静默降级」会被误读成「已实现」）。
+   */
+  const hostStage = collectPluginHostStage();
+  if (hostStage.ok) {
+    files.push(...hostStage.files);
+    console.log(`插件宿主    : ${hostStage.files.length} 个文件 ← ${hostStage.root}`);
+  } else {
+    console.log(`插件宿主    : ⚠ 未投放（${hostStage.reason}）⇒ 插件平台在本载荷中不可用；先跑 pi-desktop/packages/plugin-host: npm run build`);
+  }
   for (const entry of APP_PAYLOAD_ENTRIES) {
     const abs = path.join(appDir, entry);
     if (!fs.existsSync(abs)) {
