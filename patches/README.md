@@ -5,7 +5,7 @@
 > （应用 → 反向 → 受影响文件 SHA-256 逐条还原）· 按**被 patch 的上游 tag** 建目录 ·
 > 只在**独立 detached worktree** 里生成 · 每条登记「触发条件 / 实施时机 / 替代方案」。
 
-> **现状（2026-12-10）**：**7 条**补丁，`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` 保留可追溯，当前目录 **`patches/v0.22.0/`**（被 patch 的上游 `pi-web` tag `v0.22.0` `50ce24a3`）。
+> **现状（2026-12-12）**：**7 条**补丁，`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` 保留可追溯，当前目录 **`patches/v0.22.2/`**（被 patch 的上游 `pi-web` tag `v0.22.2` `a2d25269`）。
 > **v0.22.0（2026-12-10）**：上游 #1979 把 `~/ ` 判断抽出为 `isHomeRelative()`（win32 `~\` 一并支持）并在 `app/api/cwd/validate/route.ts` 导入，致 `0003-cwd-hdc-path-alias-normalize` 与 `0005-directory-picker` 的 validate hunk **上下文漂移**（0005 叠加依赖 0003 先落）。处置：detached worktree 按序应用，0003 的 validate 手工重放 —— **采纳上游 `isHomeRelative`**，保留本补丁的 `if (!requested)` 检查与 hdc 别名归一化；其余 6 条按新基线重生成（hunk 行号顺移，语义逐字不变）；pristine v0.22.0 上按序 apply 全绿（7/7）+ 反向往返回 pristine 全 PASS；`assemble-payload.mjs` `PI_WEB_PATCH_TAG=v0.22.0`。
 > **301 退场（2026-11-24）**：`0007-sync-daemon-settings-tab` 已移除（中枢服务同步对接由 `pi-desktop` 单独提供，本工程不再内嵌 sync-daemon）；故目录内编号保留空洞（0006 早在 v0.12.1 并入 0005，0007 本轮退役），不复用既有编号。
 > **v0.14.1 重出记录**：上游 **#1462** 在 `components/DirectoryPicker.tsx` 新增 backdrop 按下追踪
@@ -39,6 +39,15 @@
 | **载荷门禁** | `assemble-payload` 的 `PI_WEB_PATCH_MARKERS` 含 `platform-plugins` —— 补丁「应用了但没进产物」会被拦下 |
 | **回退方式** | 在同一阶段反向应用；本工程关停/回退脚本按登记清单处理 |
 | **规格 / 设计** | 父工程 `specs/014-plugin-platform/`、`docs/014-插件机制.md` |
+
+## 0.0 v0.22.2 rebase 记录（2026-12-12）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.22.2`**（`a2d252698c34400704c9bc3bb624ee6025475ed2`，annotated tag，`Release v0.22.2`）· `pi` tag **`v1.10.0`**（`23b38e60d`） |
+| 生成方式 | 独立 detached worktree `git worktree add --detach ../.tmp/wt-0222 v0.22.2`；逐条 `git apply`（`0000` 两处 import hunk 手工重放）→ `git add` → `git commit` → `git diff HEAD^ HEAD > patches/v0.22.2/<同名>.patch`；全目录 **UTF-8 / LF** |
+| 冲突与处置 | **仅 `0000-plugin-platform` 两处 import 重放**（上游首屏懒加载重构 import 区）；其余 6 条干净应用（上游本轮未触及 ark 补丁所有权区域） |
+| 验证 | ① pristine v0.22.2 worktree 按文件名排序依次 `git apply` 全绿（7/7）；② 反序 `git apply --reverse` 后 `git status --porcelain` 为空 |
 
 ## 0.0 v0.22.0 rebase 记录（2026-12-10）
 
