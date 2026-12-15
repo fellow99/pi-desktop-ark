@@ -57,6 +57,8 @@ cmd //c "D:\oh-workspace\command-line-tools\bin\hvigorw.bat assembleHap --mode m
 > `assemble-payload --apply` + hvigorw，产出未签名 HAP 工件。工具链同 hos 工程口径
 > （ErBWs/setup-ohos@v2，CLI 6.1.1.280 社区镜像，sha256 校验）。
 > 首跑验证（2026-12-15）：全绿，产物 133 MiB。
+> 发布口径：push v* tag 自动发 GitHub Release（附件 = 未签名 HAP + SHA-256，信息注明
+> 装机前需自行签名）；main push / PR / dispatch 只留 artifact。
 
 ## 四、规格文档（specs）
 

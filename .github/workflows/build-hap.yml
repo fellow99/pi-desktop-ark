@@ -8,6 +8,11 @@
 #     装机前本地补签名（signing.debug.local.json）。
 #   - 运行时不来自 sibling：@fellow99/node-bridge + @fellow99/node-runtime 走 ohpm 中心仓。
 #
+# 发布口径（与 pi-desktop / pi-desktop-android 同型）：
+#   push v* tag → 自动创建 GitHub Release（附件 = 未签名 HAP + SHA-256）；
+#   main push / PR / workflow_dispatch → 只留 Actions artifact（7 天），不发 Release。
+#   发布信息注明：产物未签名，装机前需自行签名（DevEco 自动签名 / hap-sign-tool）。
+#
 # 工具链来源（社区镜像，非华为官方分发）：
 #   ErBWs/setup-ohos@v2（version 6.1.1.280，sha256 校验）安装 Command Line Tools
 #   （hvigorw + ohpm + 内置 Node 18 + HarmonyOS SDK 6.1.1(API 24)），与本机
@@ -17,6 +22,7 @@ name: build-hap
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -184,7 +190,7 @@ jobs:
           set -euo pipefail
           HAP=entry/build/default/outputs/default/entry-default-unsigned.hap
           mkdir -p dist
-          NAME="pi-desktop-ark-${GITHUB_EVENT_NAME}-${GITHUB_SHA}"
+          NAME="pi-desktop-ark-${GITHUB_REF_NAME}-${GITHUB_SHA:0:8}"
           cp "$HAP" "dist/${NAME}-unsigned.hap"
           (cd dist && sha256sum "${NAME}-unsigned.hap" > "${NAME}-unsigned.hap.sha256")
           ls -l dist
@@ -196,3 +202,27 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+      # ── 发布（仅 v* tag 触发；main push / PR / dispatch 到此为止，只留工件）─────
+      - name: GitHub Release（未签名 HAP 自动发布；发布信息注明装机前需自行签名）
+        if: startsWith(github.ref, 'refs/tags/v')
+        permissions:
+          contents: write
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Pi Desktop Ark ${{ github.ref_name }}
+          body: |
+            ## ⚠️ 未签名 HAP —— 装机前请自行签名
+
+            本 release 附件为 **未签名** HAP（`*-unsigned.hap`）：鸿蒙对侧载安装做签名
+            校验，未签名包直接安装会失败。请先用 DevEco Studio（对该 bundleName
+            `top.fellow99.pi.PiDesktopArk`「自动生成签名」）或 `hap-sign-tool` 自行
+            签名，再装机；`.sha256` 附件用于核对下载完整性。
+
+            - 版本 / 载荷 / 工具链等构建细节见本 release 的 Actions 日志
+            - 同一产物亦在 Actions artifact 留存 7 天
+            构建提交 `${{ github.sha }}`。
+          files: |
+            dist/*.hap
+            dist/*.sha256
+          generate_release_notes: true
