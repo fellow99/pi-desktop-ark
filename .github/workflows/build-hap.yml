@@ -73,7 +73,9 @@ jobs:
           # 那一版：EXPECTED_PI_WEB_VERSION 已升 0.22.2，与本工作流钉的 pi-web v0.22.2
           # 对齐）。旧 release tag v0.22.2 的 prepare-next 仍期望 0.22.0 ⇒ 断言必败，
           # 故不按 release tag 钉，按 main commit 钉（SHA 断言照常防漂移）。
-          git clone --depth 1 https://github.com/fellow99/pi-desktop-hos.git ../pi-desktop-hos
+          # 全量克隆（非 --depth 1）：浅克隆 + 刚推送的 sha checkout 曾实测
+          # “unable to read tree”竞态；hos 仓库纯代码，体积小，全量克隆更稳。
+          git clone https://github.com/fellow99/pi-desktop-hos.git ../pi-desktop-hos
           git -C ../pi-desktop-hos checkout ${HOS_SHA}
           actual=$(git -C ../pi-desktop-hos rev-parse HEAD)
           echo "pi-desktop-hos @ ${actual}（main 钉，期望 ${HOS_SHA}）"
