@@ -1,0 +1,192 @@
+# build-hap.yml —— CI 构建**未签名** HAP（Pi Desktop · HarmonyOS Edition）
+#
+# 背景：
+#   - 本工程无 Electron 运行时：载荷 = ../../pi-desktop-hos 的 pi-dist（构建顺序红线，
+#     见 README「构建」⓪ 与 AGENTS.md §一）—— CI 里先克隆 pi-desktop-hos 并在其内
+#     跑 prepare-next + collect-pi，再回本工程 assemble-payload，重现本地顺序。
+#   - 签名材料零入库（build-profile.json5 入库版 signingConfigs 为空）⇒ CI 未签名；
+#     装机前本地补签名（signing.debug.local.json）。
+#   - 运行时不来自 sibling：@fellow99/node-bridge + @fellow99/node-runtime 走 ohpm 中心仓。
+#
+# 工具链来源（社区镜像，非华为官方分发）：
+#   ErBWs/setup-ohos@v2（version 6.1.1.280，sha256 校验）安装 Command Line Tools
+#   （hvigorw + ohpm + 内置 Node 18 + HarmonyOS SDK 6.1.1(API 24)），与本机
+#   command-line-tools 6.1.1.280 同代；SDK 落在 ~/ohos-sdk/command-line-tools/sdk。
+name: build-hap
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-hap-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-hap:
+    name: hos 载荷 → ark assemble-payload → 未签名 HAP（ubuntu-24.04）
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120   # next build 全量 + assemble-payload + hvigor，首跑留足余量
+    env:
+      PI_SHA: 23b38e60d3506a7fefc2b31db65e680f4d7a8350
+      PI_WEB_SHA: a2d252698c34400704c9bc3bb624ee6025475ed2
+      HOS_TAG: v0.22.2
+      HOS_SHA: 6fe5bbb66c564ebf7ae4bd16f86ecbabbcec719b
+    steps:
+      # ── 检出 ────────────────────────────────────────────────────────────────
+      - name: Checkout pi-desktop-ark
+        uses: actions/checkout@v4
+
+      - name: 克隆兄弟 pi（pinned tag + SHA 断言）
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v1.10.0 https://github.com/earendil-works/pi.git ../pi
+          actual=$(git -C ../pi rev-parse HEAD)
+          echo "pi @ ${actual}（tag v1.10.0，期望 ${PI_SHA}）"
+          [ "${actual}" = "${PI_SHA}" ] || { echo "::error::pi 与钉住的 commit 不一致"; exit 1; }
+
+      - name: 克隆兄弟 pi-web（pinned tag + SHA 断言）
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v0.22.2 https://github.com/agegr/pi-web.git ../pi-web
+          actual=$(git -C ../pi-web rev-parse HEAD)
+          echo "pi-web @ ${actual}（tag v0.22.2，期望 ${PI_WEB_SHA}）"
+          [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
+
+      - name: 克隆兄弟 pi-desktop-hos（载荷源红线：collect-pi 必须先于本工程 assemble-payload）
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch ${HOS_TAG} https://github.com/fellow99/pi-desktop-hos.git ../pi-desktop-hos
+          actual=$(git -C ../pi-desktop-hos rev-parse HEAD)
+          echo "pi-desktop-hos @ ${actual}（tag ${HOS_TAG}，期望 ${HOS_SHA}）"
+          [ "${actual}" = "${HOS_SHA}" ] || { echo "::error::pi-desktop-hos 与钉住的 commit 不一致"; exit 1; }
+
+      - name: 检出父工程品牌素材（pi-workspace assets → ../assets）
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/fellow99/pi-workspace.git ../pi-workspace
+          git -C ../pi-workspace sparse-checkout set assets
+          ln -s ../pi-workspace/assets ../assets
+          ls ../assets/logo.svg >/dev/null && echo "品牌素材就绪 ✓"
+
+      # ── 工具链 ──────────────────────────────────────────────────────────────
+      - name: Node 24（脚本执行 + next build；先装，便于稍后把 PATH 还给它优先）
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 记录 Node 24 目录（setup-ohos 会先其内置 Node 18占 PATH，随后夺回优先权）
+        shell: bash
+        run: |
+          NODE_BIN="$(command -v node)"
+          echo "NODE24_HOME=$(dirname "${NODE_BIN}")" >> "$GITHUB_ENV"
+
+      - name: JDK 17（hvigor JVM 任务；未签名构建跳过 SignHap，但保险起见保留）
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: HarmonyOS Command Line Tools 6.1.1.280（ErBWs/ohos-sdk 镜像，sha256 校验）
+        id: setup_ohos
+        uses: ErBWs/setup-ohos@v2
+        with:
+          version: 6.1.1.280
+          cache: true
+
+      - name: 抢回 Node 24 优先权 + 导出 DEVECO_SDK_HOME / DEVECO_NODE_HOME
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "${NODE24_HOME}" >> "$GITHUB_PATH"
+          # hvigor 用 CLI 内置 Node（与本机口径一致：hvigorw 在 DEVECO_NODE_HOME 未设时
+          # 默认解析到自己的 tool/node，这里显式等价化）。
+          BUNDLED_NODE_HOME="$(dirname "${HOS_SDK_HOME}")/tool/node/bin"
+          test -x "${BUNDLED_NODE_HOME}/node" || { echo "::error::未找到 CLI 内置 node：${BUNDLED_NODE_HOME}"; exit 1; }
+          echo "DEVECO_NODE_HOME=${BUNDLED_NODE_HOME}" >> "$GITHUB_ENV"
+          echo "DEVECO_SDK_HOME=${HOS_SDK_HOME}" >> "$GITHUB_ENV"
+          echo "SDK API: ${{ steps.setup_ohos.outputs.api-version }}（${{ steps.setup_ohos.outputs.sdk-version }}）"
+          node -v
+          which hvigorw ohpm
+
+      - name: Ensure ffmpeg（hos collect-pi 的 web 品牌步需要图标生成）
+        shell: bash
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then ffmpeg -version | head -1; exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      # ── ① hos 侧载荷（构建顺序红线：先 hos collect-pi，再 ark assemble-payload）──
+      - name: hos prepare-next（pi-web npm ci → 补丁幂等 → next build）
+        working-directory: ${{ github.workspace }}/../pi-desktop-hos
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix ../pi-web --no-audit --no-fund
+          node scripts/prepare-next.mjs
+
+      - name: hos collect-pi（裁剪 + 品牌 + pi-dist.tar.gz；ark 的载荷源）
+        working-directory: ${{ github.workspace }}/../pi-desktop-hos
+        shell: bash
+        run: PI_ASSETS_DIR="$GITHUB_WORKSPACE/../pi-workspace/assets" node scripts/collect-pi.mjs
+
+      # ── ② 本工程组装 ────────────────────────────────────────────────────────
+      - name: 本工程净化签名面（committed build-profile.json5 的 signingConfigs 必须为空）
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -q '"signingConfigs": \[\]' build-profile.json5; then
+            echo "签名面为空 ✓（CI 产出未签名 HAP）"
+          else
+            echo "::error::build-profile.json5 的 signingConfigs 非空 —— 违反签名材料零入库纪律；请将入库版改回 \"signingConfigs\": []，本地签名走 signing.*.local.json"
+            exit 1
+          fi
+
+      - name: ohpm install（node-bridge 0.1.0 + node-runtime 24.2.0；oh_modules 已 gitignore）
+        run: ohpm install
+
+      - name: assemble-payload --apply（补丁 → 裁剪 → resfile/pi-web/pi-web.tar.gz + 品牌）
+        run: node scripts/assemble-payload.mjs --apply
+
+      # ── ③ hvigor（未签名）──────────────────────────────────────────────────
+      - name: hvigorw assembleHap（无签名材料 ⇒ 未签名）
+        shell: bash
+        run: |
+          set -euo pipefail
+          hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon
+
+      - name: 产物断言（未签名 HAP 存在 + 体积）
+        shell: bash
+        run: |
+          set -euo pipefail
+          HAP=entry/build/default/outputs/default/entry-default-unsigned.hap
+          test -f "$HAP" || { echo "::error::未找到未签名 HAP：$HAP"; exit 1; }
+          ls -l "$HAP"
+          echo "体积: $(du -h "$HAP" | cut -f1)（参考 0.22.0 轮签名口径 136 MB 量级）"
+
+      - name: 收集产物（SHA-256 清单）
+        shell: bash
+        run: |
+          set -euo pipefail
+          HAP=entry/build/default/outputs/default/entry-default-unsigned.hap
+          mkdir -p dist
+          NAME="pi-desktop-ark-${GITHUB_EVENT_NAME}-${GITHUB_SHA}"
+          cp "$HAP" "dist/${NAME}-unsigned.hap"
+          (cd dist && sha256sum "${NAME}-unsigned.hap" > "${NAME}-unsigned.hap.sha256")
+          ls -l dist
+
+      - name: 上传工件（未签名 HAP + SHA-256，7 天留存；artifact 名 ≤ 80 字符，只用短 sha）
+        uses: actions/upload-artifact@v4
+        with:
+          name: pi-desktop-ark-unsigned-hap-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
