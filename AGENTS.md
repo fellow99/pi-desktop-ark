@@ -52,9 +52,11 @@ cmd //c "D:\oh-workspace\command-line-tools\bin\hvigorw.bat assembleHap --mode m
 > 详见 README「构建」节；`build-profile.json5`（入库）可能被 DevEco 自动签名写入口令 —— **请勿提交该改动**。
 >
 > CI（未签名 HAP）：`.github/workflows/build-hap.yml`（push main / PR / dispatch）—— 先克隆兄弟
-> `pi-desktop-hos`（tag v0.22.2）跑 prepare-next + collect-pi（载荷源红线），再本工程
+> `pi-desktop-hos`（**main commit 钉**，非 release tag：tag v0.22.2 的 prepare-next 期望 pi-web
+> 0.22.0，与本工作流钉的 v0.22.2 错位）跑 prepare-next + collect-pi（载荷源红线），再本工程
 > `assemble-payload --apply` + hvigorw，产出未签名 HAP 工件。工具链同 hos 工程口径
 > （ErBWs/setup-ohos@v2，CLI 6.1.1.280 社区镜像，sha256 校验）。
+> 首跑验证（2026-12-15）：全绿，产物 133 MiB。
 
 ## 四、规格文档（specs）
 
