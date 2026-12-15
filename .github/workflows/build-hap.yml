@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write   # 发布步 softprops/action-gh-release 需要（仅 tag 事件实际写 Release；main/PR 只读工件）
 
 jobs:
   build-unsigned-hap:
@@ -208,8 +208,6 @@ jobs:
       # ── 发布（仅 v* tag 触发；main push / PR / dispatch 到此为止，只留工件）─────
       - name: GitHub Release（未签名 HAP 自动发布；发布信息注明装机前需自行签名）
         if: startsWith(github.ref, 'refs/tags/v')
-        permissions:
-          contents: write
         uses: softprops/action-gh-release@v2
         with:
           name: Pi Desktop Ark ${{ github.ref_name }}
