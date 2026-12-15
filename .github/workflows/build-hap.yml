@@ -77,10 +77,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/fellow99/pi-workspace.git ../pi-workspace
-          git -C ../pi-workspace sparse-checkout set assets
-          ln -s ../pi-workspace/assets ../assets
-          ls ../assets/logo.svg >/dev/null && echo "品牌素材就绪 ✓"
+          # ⚠ 路径必须用 $GITHUB_WORKSPACE 拼绝对路径：runner 布局是 work/<repo>/<repo>，
+          #   相对 ../ 的层数差一级会让 symlink 指向不存在位置（首跑实测 ls 失败、exit 2）。
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/fellow99/pi-workspace.git "$GITHUB_WORKSPACE/../pi-workspace"
+          git -C "$GITHUB_WORKSPACE/../pi-workspace" sparse-checkout set assets
+          ln -sf "$GITHUB_WORKSPACE/../pi-workspace/assets" "$GITHUB_WORKSPACE/../assets"
+          ls "$GITHUB_WORKSPACE/../assets/logo.svg" >/dev/null && echo "品牌素材就绪 ✓"
 
       # ── 工具链 ──────────────────────────────────────────────────────────────
       - name: Node 24（脚本执行 + next build；先装，便于稍后把 PATH 还给它优先）
