@@ -36,7 +36,7 @@ jobs:
       PI_SHA: 23b38e60d3506a7fefc2b31db65e680f4d7a8350
       PI_WEB_SHA: a2d252698c34400704c9bc3bb624ee6025475ed2
       HOS_TAG: v0.22.2
-      HOS_SHA: 6fe5bbb66c564ebf7ae4bd16f86ecbabbcec719b
+      HOS_SHA: 92d3fad914d2e4219783d13330e3e9569c2dcc89
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
       - name: Checkout pi-desktop-ark
@@ -64,9 +64,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch ${HOS_TAG} https://github.com/fellow99/pi-desktop-hos.git ../pi-desktop-hos
+          # 远端 v0.22.2 是 annotated tag（tag 对象 6fe5bbb，peel 后 commit 92d3fad）——
+          # `--depth 1 --branch <tag>` 对 annotated tag 首跑实测会检到别的 commit，故全量克隆后
+          # 按 tag checkout 再断言 commit（hos 仓库纯代码，体积小，全量克隆无代价）。
+          git clone https://github.com/fellow99/pi-desktop-hos.git ../pi-desktop-hos
+          git -C ../pi-desktop-hos checkout ${HOS_TAG}
           actual=$(git -C ../pi-desktop-hos rev-parse HEAD)
-          echo "pi-desktop-hos @ ${actual}（tag ${HOS_TAG}，期望 ${HOS_SHA}）"
+          echo "pi-desktop-hos @ ${actual}（tag ${HOS_TAG} peel 后，期望 ${HOS_SHA}）"
           [ "${actual}" = "${HOS_SHA}" ] || { echo "::error::pi-desktop-hos 与钉住的 commit 不一致"; exit 1; }
 
       - name: 检出父工程品牌素材（pi-workspace assets → ../assets）
