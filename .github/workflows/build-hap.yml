@@ -60,9 +60,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v0.22.2 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.23.0 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（tag v0.22.2，期望 ${PI_WEB_SHA}）"
+          echo "pi-web @ ${actual}（tag v0.23.0，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
 
       - name: 克隆兄弟 pi-desktop-hos（载荷源红线：collect-pi 必须先于本工程 assemble-payload）
@@ -70,8 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           # 载荷源钉 hos **main 的 commit**（e74598f，2026-12-15 CI 首跑验证过的
-          # 那一版：EXPECTED_PI_WEB_VERSION 已升 0.22.2，与本工作流钉的 pi-web v0.22.2
-          # 对齐）。旧 release tag v0.22.2 的 prepare-next 仍期望 0.22.0 ⇒ 断言必败，
+          # 那一版：EXPECTED_PI_WEB_VERSION 已升 0.23.0，与本工作流钉的 pi-web v0.23.0
+          # 对齐）。旧 release tag v0.23.0 的 prepare-next 仍期望 0.23.0 ⇒ 断言必败，
           # 故不按 release tag 钉，按 main commit 钉（SHA 断言照常防漂移）。
           # 全量克隆（非 --depth 1）：浅克隆 + 刚推送的 sha checkout 曾实测
           # “unable to read tree”竞态；hos 仓库纯代码，体积小，全量克隆更稳。
