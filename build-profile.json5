@@ -2,21 +2,7 @@
   "app": {
     // 签名材料**不入库**：由 hvigorfile.ts 在构建时从 signing.<mode>.local.json（gitignored）
     // 或环境变量注入。没有材料时产出未签名包。
-    "signingConfigs": [
-      {
-        "name": "default",
-        "type": "HarmonyOS",
-        "material": {
-          "certpath": "C:\\Users\\fello\\.ohos\\config\\default_pi-desktop-ark_deIGkV-9JefBWRdA3cIvvHQ2U3uG_zbX73JxBq9zBbM=.cer",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001BA7DE00E034552AE22530807F1577C8A2D5D683831208A44F9A779CF7D7EF33777CD9041F2820C9",
-          "profile": "C:\\Users\\fello\\.ohos\\config\\default_pi-desktop-ark_deIGkV-9JefBWRdA3cIvvHQ2U3uG_zbX73JxBq9zBbM=.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\fello\\.ohos\\config\\default_pi-desktop-ark_deIGkV-9JefBWRdA3cIvvHQ2U3uG_zbX73JxBq9zBbM=.p12",
-          "storePassword": "0000001BCCD571F786D70EC9A7CE0945193697C95F8E9E898FBCF33177B1F01226D07D6BF25864C00DFCE5"
-        }
-      }
-    ],
+    "signingConfigs": [],
     "products": [
       {
         "name": "default",
