@@ -6,6 +6,7 @@
 > 只在**独立 detached worktree** 里生成 · 每条登记「触发条件 / 实施时机 / 替代方案」。
 
 > **现状（2026-12-12）**：**7 条**补丁，`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` 保留可追溯，当前目录 **`patches/v0.22.2/`**（被 patch 的上游 `pi-web` tag `v0.22.2` `a2d25269`）。
+> **v0.24.1（2026-12-24）**：已 rebase 到 `pi-web` tag `v0.24.1`（`21625617`），`patches/v0.24.1/` 7 条全新生成 —— **全部干净应用、零 `.rej`**（仅上下文行号漂移）；pristine v0.24.1 验证 worktree 按序 apply 全绿（7/7）+ 逆序 reverse 回 pristine 全 PASS；`assemble-payload.mjs` 的 `PI_WEB_PATCH_TAG` 仍为 `v0.23.0`，切换时机由构建侧另行决策。
 > **v0.22.0（2026-12-10）**：上游 #1979 把 `~/ ` 判断抽出为 `isHomeRelative()`（win32 `~\` 一并支持）并在 `app/api/cwd/validate/route.ts` 导入，致 `0003-cwd-hdc-path-alias-normalize` 与 `0005-directory-picker` 的 validate hunk **上下文漂移**（0005 叠加依赖 0003 先落）。处置：detached worktree 按序应用，0003 的 validate 手工重放 —— **采纳上游 `isHomeRelative`**，保留本补丁的 `if (!requested)` 检查与 hdc 别名归一化；其余 6 条按新基线重生成（hunk 行号顺移，语义逐字不变）；pristine v0.22.0 上按序 apply 全绿（7/7）+ 反向往返回 pristine 全 PASS；`assemble-payload.mjs` `PI_WEB_PATCH_TAG=v0.22.0`。
 > **301 退场（2026-11-24）**：`0007-sync-daemon-settings-tab` 已移除（中枢服务同步对接由 `pi-desktop` 单独提供，本工程不再内嵌 sync-daemon）；故目录内编号保留空洞（0006 早在 v0.12.1 并入 0005，0007 本轮退役），不复用既有编号。
 > **v0.14.1 重出记录**：上游 **#1462** 在 `components/DirectoryPicker.tsx` 新增 backdrop 按下追踪
@@ -39,6 +40,17 @@
 | **载荷门禁** | `assemble-payload` 的 `PI_WEB_PATCH_MARKERS` 含 `platform-plugins` —— 补丁「应用了但没进产物」会被拦下 |
 | **回退方式** | 在同一阶段反向应用；本工程关停/回退脚本按登记清单处理 |
 | **规格 / 设计** | 父工程 `specs/014-plugin-platform/`、`docs/014-插件机制.md` |
+
+## 0.0 v0.24.1 rebase 记录（2026-12-24）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.24.1`**（`216256170b09d537383fa568cd27c1303ed8bfb4`，`Release v0.24.1`）· `pi` tag **`v1.11.0`**（`968e93846beaa5c881d32ed95dd8b7be072e323f`） |
+| 生成方式 | 独立 detached worktree `.tmp/wt-0241`（`git worktree add --detach … v0.24.1`）；按文件名排序逐条 `git apply --reject --whitespace=nowarn` → `git add -A` → 逐条 `git commit` → `git diff HEAD~1 HEAD > patches/v0.24.1/<同名>.patch`（逐条捕获 delta）→ squash 回单提交 `80a6a6e9`「Apply platform patches on v0.24.1」；全目录 **UTF-8 / LF** |
+| 上游变更（v0.23.0→v0.24.1） | 45 提交、**197 文件**（+9446/−1079）：`pi` 升级 **1.11.0**、通知开关 #2171、顶栏 Esc 关闭 #2205、工具卡片默认折叠 `8a119efe`、子 agent 环境隔离 #2175/#2176 |
+| 冲突与处置 | **7 条全部干净应用，零 `.rej`，无需手工重放**；仅上下文行号漂移（`0000` AppShell/i18n 多处 offset、`0005` i18n offset 5、`0008` offset 33），语义逐字不变。`0000` 仍须先落（新增文件），其余按序依赖前序累计态 |
+| 验证 | ① pristine v0.24.1 worktree（`.tmp/wt-verify-0241`）按文件名排序依次 `git apply --check` + `git apply` 全绿（7/7，后序依赖前序）；② 逆序 `git apply --reverse` 后 `git status --porcelain` 为空（完全还原 pristine）；③ 两个 worktree 均已 remove |
+| 备注 | `assemble-payload.mjs` 的 `PI_WEB_PATCH_TAG` 仍为 `v0.23.0`，本轮不改脚本 |
 
 ## 0.0 v0.22.2 rebase 记录（2026-12-12）
 
