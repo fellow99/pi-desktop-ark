@@ -41,7 +41,7 @@ jobs:
     env:
       PI_SHA: 968e93846beaa5c881d32ed95dd8b7be072e323f
       PI_WEB_SHA: 216256170b09d537383fa568cd27c1303ed8bfb4
-      HOS_SHA: f13bdcb49630733eccd1494bf15133d0884a8dcc
+      HOS_SHA: dc43af17c0d78c40df9e12017e58e32e1a67c2df
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
       - name: Checkout pi-desktop-ark
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           git clone --depth 1 --branch v1.11.0 https://github.com/earendil-works/pi.git ../pi
           actual=$(git -C ../pi rev-parse HEAD)
-          echo "pi @ ${actual}（tag v1.10.0，期望 ${PI_SHA}）"
+          echo "pi @ ${actual}（tag v1.11.0，期望 ${PI_SHA}）"
           [ "${actual}" = "${PI_SHA}" ] || { echo "::error::pi 与钉住的 commit 不一致"; exit 1; }
 
       - name: 克隆兄弟 pi-web（pinned tag + SHA 断言）
@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           git clone --depth 1 --branch v0.24.1 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（tag v0.23.0，期望 ${PI_WEB_SHA}）"
+          echo "pi-web @ ${actual}（tag v0.24.1，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
 
       - name: 克隆兄弟 pi-desktop-hos（载荷源红线：collect-pi 必须先于本工程 assemble-payload）
