@@ -39,8 +39,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120   # next build 全量 + assemble-payload + hvigor，首跑留足余量
     env:
-      PI_SHA: 23b38e60d3506a7fefc2b31db65e680f4d7a8350
-      PI_WEB_SHA: 3e8d655b87823bc652154f357b269d9981085452
+      PI_SHA: 968e93846beaa5c881d32ed95dd8b7be072e323f
+      PI_WEB_SHA: 216256170b09d537383fa568cd27c1303ed8bfb4
       HOS_SHA: f13bdcb49630733eccd1494bf15133d0884a8dcc
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v1.10.0 https://github.com/earendil-works/pi.git ../pi
+          git clone --depth 1 --branch v1.11.0 https://github.com/earendil-works/pi.git ../pi
           actual=$(git -C ../pi rev-parse HEAD)
           echo "pi @ ${actual}（tag v1.10.0，期望 ${PI_SHA}）"
           [ "${actual}" = "${PI_SHA}" ] || { echo "::error::pi 与钉住的 commit 不一致"; exit 1; }
@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v0.23.0 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.24.1 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
           echo "pi-web @ ${actual}（tag v0.23.0，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
