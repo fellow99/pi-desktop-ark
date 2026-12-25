@@ -41,7 +41,7 @@ jobs:
     env:
       PI_SHA: 968e93846beaa5c881d32ed95dd8b7be072e323f
       PI_WEB_SHA: 167d493f94a52682f70fe63bbc918cd8792886b7
-      HOS_SHA: 1f6fa5c72479dbc4138fe0d94cb51f84e714b64f
+      HOS_SHA: ab94c08c475483865765cb0fb23d5731dfed9302
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
       - name: Checkout pi-desktop-ark
