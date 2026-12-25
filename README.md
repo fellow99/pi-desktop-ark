@@ -12,7 +12,7 @@
 | 目标设备 | `2in1` / `tablet` / `phone` / `tv`（同一产物，四种形态均已声明；已在 2in1、tablet、phone 真机完成第 0 级验证；`tv` 未测） |
 | 后端 | `@fellow99/node-bridge` + `@fellow99/node-runtime`（均 ohpm 中心仓包）起的 Node v24.2.0（进程内，`dlopen` + `node::Start`） |
 | 前端 | ArkWeb 加载 `http://127.0.0.1:<port>/`（页面由本地服务渲染，同源零 CORS） |
-| 当前状态 | **0.24.1 本轮未签名 HAP 构建通过（138,513,286 B），真机复验待设备通道恢复**；0.17.0 真机已过（新包名 `top.fellow99.pi.PiDesktopArk` 首装轮，2026-11-16）**：启动编排 / 版本徽标（web 0.17.0 · pi 1.5.2）/ DeepSeek Key / 沙箱工作区 / 文本对话 / 图片附件管线（字节级一致；模型视觉受 DeepSeek 端限制，设备端 python3 像素分析替代路径有效）/ **Git 扩展本地生命周期全链（🔧 → ✅）** / 会话导出（🔧 → ✅）/ 设备侧套件 model 2/2 · 204-unit 26/0 · 204-e2e 17/0 · 108-fetch 14/0 · 108-photon 22/0，见 [`docs/004-真机验证记录-0.17.0.md`](docs/004-真机验证记录-0.17.0.md)。历史：第 0 级真机（2in1/tablet/phone）、0.15.0 轮（`docs/003`）。遗留：多设备矩阵、部分能力真机专项（见 [`docs/001-能力复刻评估.md`](docs/001-能力复刻评估.md) 各 E 项与父工程 [`docs/能力对照清单.md`](../docs/能力对照清单.md)） |
+| 当前状态 | **0.25.0 本轮未签名 HAP 构建通过（138,547,004 B），真机复验待设备通道恢复**；0.17.0 真机已过（新包名 `top.fellow99.pi.PiDesktopArk` 首装轮，2026-11-16）**：启动编排 / 版本徽标（web 0.17.0 · pi 1.5.2）/ DeepSeek Key / 沙箱工作区 / 文本对话 / 图片附件管线（字节级一致；模型视觉受 DeepSeek 端限制，设备端 python3 像素分析替代路径有效）/ **Git 扩展本地生命周期全链（🔧 → ✅）** / 会话导出（🔧 → ✅）/ 设备侧套件 model 2/2 · 204-unit 26/0 · 204-e2e 17/0 · 108-fetch 14/0 · 108-photon 22/0，见 [`docs/004-真机验证记录-0.17.0.md`](docs/004-真机验证记录-0.17.0.md)。历史：第 0 级真机（2in1/tablet/phone）、0.15.0 轮（`docs/003`）。遗留：多设备矩阵、部分能力真机专项（见 [`docs/001-能力复刻评估.md`](docs/001-能力复刻评估.md) 各 E 项与父工程 [`docs/能力对照清单.md`](../docs/能力对照清单.md)） |
 | 规划文档 | [`docs/000-工程规划.md`](docs/000-工程规划.md)（v0.1，**结论以它为准**）；运行时契约见 [ohos-node-bridge](https://github.com/fellow99/ohos-node-bridge) `docs/000-工程规划.md` §6 |
 
 ## 目录
@@ -41,7 +41,7 @@ pi-desktop-ark/
 |---|---|---|
 | **pi（agent 内核）** | TypeScript 扩展（`ExtensionAPI`：工具/命令/事件/provider）、Skills、prompt 模板、主题、Pi Packages、MCP —— 从 `~/.pi/agent/` 与 `.pi/` 加载，项目信任门控 | 上游 |
 | **pi-web（浏览器 UI）** | 进程内复用 pi 扩展系统，另加三个集成钩子：web 卡片（ADR 0008）、会话行右键菜单、会话保活注册表 | 上游 |
-| **本壳** | 插件 = 带 `PiDesktop` manifest 标识的普通 npm/git 包：一个 Node 入口 + 可选自包含 UI 模块（沙箱 iframe）+ 声明式设置分区。槽位来自**一条上游补丁**（`patches/v0.24.1/0000-plugin-platform.patch`，`P014-1`）：右面板标签页、动态注册设置分区、同源 `/api/platform-plugins/*` + SSE | 本工作区 |
+| **本壳** | 插件 = 带 `PiDesktop` manifest 标识的普通 npm/git 包：一个 Node 入口 + 可选自包含 UI 模块（沙箱 iframe）+ 声明式设置分区。槽位来自**一条上游补丁**（`patches/v0.25.0/0000-plugin-platform.patch`，`P014-1`）：右面板标签页、动态注册设置分区、同源 `/api/platform-plugins/*` + SSE | 本工作区 |
 
 - **三层一句话**：pi = harness 扩展系统（`ExtensionAPI`：工具/命令/provider/事件钩子 + skills/prompts/themes/Pi Packages）；pi-web = 进程内复用该扩展系统 + 唯一自有通道 web cards + 给嵌入方三个钩子；本壳 = `PiDesktop` manifest 路由、npm/git 包、构建期补丁开槽位（右面板标签/设置分区注册表/同源 `/api/platform-plugins/*` + SSE）。
 - 沟通仍守数据面纪律：同源 HTTP 上行、SSE 下行 —— 无 socket、无额外端口。
@@ -53,7 +53,7 @@ pi-desktop-ark/
 
 ```bash
 # ⓪ 前置（顺序坑，0.17.0 轮实战踩中）：本工程载荷源 = ../pi-desktop-hos/pi-dist（DEFAULT_FROM）。
-#    必须先完成 hos 侧「pi-web npm ci + prepare-next + collect-pi」（产出 0.24.1 pi-dist），
+#    必须先完成 hos 侧「pi-web npm ci + prepare-next + collect-pi」（产出 0.25.0 pi-dist），
 #    再跑本工程 assemble-payload --apply；否则会镜像 hos 上一版 pi-dist
 #    ⚠ 反向坑：本脚本会把「打过本工程补丁并重编」的 .next 镜像回 ../pi-desktop-hos/pi-dist/.next，
 #      之后若还想重出 hos 的载荷，必须重跑 hos 的 prepare-next 全链（见 hos AGENTS.md「构建顺序红线」）。
