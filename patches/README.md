@@ -5,7 +5,7 @@
 > （应用 → 反向 → 受影响文件 SHA-256 逐条还原）· 按**被 patch 的上游 tag** 建目录 ·
 > 只在**独立 detached worktree** 里生成 · 每条登记「触发条件 / 实施时机 / 替代方案」。
 
-> **现状（2026-12-12）**：**7 条**补丁，`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` 保留可追溯，当前目录 **`patches/v0.22.2/`**（被 patch 的上游 `pi-web` tag `v0.22.2` `a2d25269`）。
+> **现状（2026-12-12）**：**7 条**补丁，`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` 保留可追溯，当前目录 **`patches/v0.25.0/`**（被 patch 的上游 `pi-web` tag `v0.22.2` `a2d25269`）。
 > **v0.24.1（2026-12-24）**：已 rebase 到 `pi-web` tag `v0.24.1`（`21625617`），`patches/v0.24.1/` 7 条全新生成 —— **全部干净应用、零 `.rej`**（仅上下文行号漂移）；pristine v0.24.1 验证 worktree 按序 apply 全绿（7/7）+ 逆序 reverse 回 pristine 全 PASS；`assemble-payload.mjs` 的 `PI_WEB_PATCH_TAG` 已切至 `v0.24.1`（构建脚本常量随本轮发布更新）。
 > **v0.22.0（2026-12-10）**：上游 #1979 把 `~/ ` 判断抽出为 `isHomeRelative()`（win32 `~\` 一并支持）并在 `app/api/cwd/validate/route.ts` 导入，致 `0003-cwd-hdc-path-alias-normalize` 与 `0005-directory-picker` 的 validate hunk **上下文漂移**（0005 叠加依赖 0003 先落）。处置：detached worktree 按序应用，0003 的 validate 手工重放 —— **采纳上游 `isHomeRelative`**，保留本补丁的 `if (!requested)` 检查与 hdc 别名归一化；其余 6 条按新基线重生成（hunk 行号顺移，语义逐字不变）；pristine v0.22.0 上按序 apply 全绿（7/7）+ 反向往返回 pristine 全 PASS；`assemble-payload.mjs` `PI_WEB_PATCH_TAG=v0.22.0`。
 > **301 退场（2026-11-24）**：`0007-sync-daemon-settings-tab` 已移除（中枢服务同步对接由 `pi-desktop` 单独提供，本工程不再内嵌 sync-daemon）；故目录内编号保留空洞（0006 早在 v0.12.1 并入 0005，0007 本轮退役），不复用既有编号。
@@ -40,6 +40,16 @@
 | **载荷门禁** | `assemble-payload` 的 `PI_WEB_PATCH_MARKERS` 含 `platform-plugins` —— 补丁「应用了但没进产物」会被拦下 |
 | **回退方式** | 在同一阶段反向应用；本工程关停/回退脚本按登记清单处理 |
 | **规格 / 设计** | 父工程 `specs/014-plugin-platform/`、`docs/014-插件机制.md` |
+
+## 0.0 v0.25.0 rebase 记录（2026-12-25）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.25.0`**（`167d493f`）· `pi` tag **`v1.11.0`**（`968e93846b`，与上轮相同） |
+| 生成方式 | 独立 detached worktree @ `v0.25.0`；`v0.24.1` 补丁逐条 `git apply --reject` → 冲突 hunk 手工重放 → 逐条 commit → `git diff HEAD~1 HEAD > patches/v0.25.0/<同名>.patch`；UTF-8 / LF |
+| 上游变更（v0.24.1→v0.25.0） | 51 提交 / 206 文件：预览密钥双清单轮换且失败中止启动（`0f36ef55`）、Android Back 用 `CloseWatcher`（`#2229`）、打包启动器改进、i18n 懒加载及 UI/性能修复 |
+| 冲突与处置 | `SettingsPanel.tsx`（plugin-platform）、`DirectoryPicker.tsx` / `lib/directory-browser.ts`（选择器补丁）上下文冲突；手工重放保留上游 `useBackToClose` 与 `compareFileNames` 语义，并保留本工程补丁语义；其余补丁带 offset 干净应用 |
+| 验证 | pristine v0.25.0 worktree 顺序 apply 全绿（7/7 或 4/4）；反序 reverse 后 `git status --porcelain` 为空 |
 
 ## 0.0 v0.24.1 rebase 记录（2026-12-24）
 
