@@ -39,8 +39,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120   # next build 全量 + assemble-payload + hvigor，首跑留足余量
     env:
-      PI_SHA: 968e93846beaa5c881d32ed95dd8b7be072e323f
-      PI_WEB_SHA: 167d493f94a52682f70fe63bbc918cd8792886b7
+      PI_SHA: 145f6b3a1f9239e82e587ad60a17290227ae1b55
+      PI_WEB_SHA: 5e5d582f24409adcbe4f81cdb22e485f3bc66696
       HOS_SHA: ab94c08c475483865765cb0fb23d5731dfed9302
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
@@ -51,18 +51,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v1.11.0 https://github.com/earendil-works/pi.git ../pi
+          git clone --depth 1 --branch v1.12.0 https://github.com/earendil-works/pi.git ../pi
           actual=$(git -C ../pi rev-parse HEAD)
-          echo "pi @ ${actual}（tag v1.11.0，期望 ${PI_SHA}）"
+          echo "pi @ ${actual}（tag v1.12.0，期望 ${PI_SHA}）"
           [ "${actual}" = "${PI_SHA}" ] || { echo "::error::pi 与钉住的 commit 不一致"; exit 1; }
 
       - name: 克隆兄弟 pi-web（pinned tag + SHA 断言）
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v0.25.0 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.26.1 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（tag v0.25.0，期望 ${PI_WEB_SHA}）"
+          echo "pi-web @ ${actual}（tag v0.26.1，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
 
       - name: 克隆兄弟 pi-desktop-hos（载荷源红线：collect-pi 必须先于本工程 assemble-payload）
