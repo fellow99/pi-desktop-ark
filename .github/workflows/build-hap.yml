@@ -41,7 +41,7 @@ jobs:
     env:
       PI_SHA: 145f6b3a1f9239e82e587ad60a17290227ae1b55
       PI_WEB_SHA: 5e5d582f24409adcbe4f81cdb22e485f3bc66696
-      HOS_SHA: ab94c08c475483865765cb0fb23d5731dfed9302
+      HOS_SHA: 20e10d5241761b4f42ddcfb6d0fa33d313e82c88
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
       - name: Checkout pi-desktop-ark
@@ -69,10 +69,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # 载荷源钉 hos **main 的 commit**（e74598f，2026-12-15 CI 首跑验证过的
-          # 那一版：EXPECTED_PI_WEB_VERSION 已升 0.23.0，与本工作流钉的 pi-web v0.23.0
-          # 对齐）。旧 release tag v0.23.0 的 prepare-next 仍期望 0.23.0 ⇒ 断言必败，
-          # 故不按 release tag 钉，按 main commit 钉（SHA 断言照常防漂移）。
+          # 载荷源钉 hos **main 的 commit**（EXPECTED_PI_WEB_VERSION / 补丁目录
+          # 已升到 pi-web v0.26.1，与本工作流钉的 pi-web v0.26.1 对齐）。
+          # 不按 release tag 钉，按 main commit 钉（SHA 断言照常防漂移）。
           # 全量克隆（非 --depth 1）：浅克隆 + 刚推送的 sha checkout 曾实测
           # “unable to read tree”竞态；hos 仓库纯代码，体积小，全量克隆更稳。
           git clone https://github.com/fellow99/pi-desktop-hos.git ../pi-desktop-hos
