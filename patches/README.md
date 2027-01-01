@@ -5,7 +5,7 @@
 > （应用 → 反向 → 受影响文件 SHA-256 逐条还原）· 按**被 patch 的上游 tag** 建目录 ·
 > 只在**独立 detached worktree** 里生成 · 每条登记「触发条件 / 实施时机 / 替代方案」。
 
-> **现状（2026-12-28）**：**6 条**补丁（会话导出守卫 `0004` 已于 v0.26.1 退役），`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` `v0.25.0/` 保留可追溯，当前目录 **`patches/v0.26.1/`**（被 patch 的上游 `pi-web` tag `v0.26.1` `5e5d582f`）。
+> **现状（2027-01-01）**：**6 条**补丁（会话导出守卫 `0004` 已于 v0.26.1 退役），`patches/v0.11.1/` `v0.12.1/` `v0.13.0/` `v0.14.1/` `v0.14.2/` `v0.15.0/` `v0.17.0/` `v0.18.0/` `v0.19.0/` `v0.25.0/` `v0.26.1/` 保留可追溯，当前目录 **`patches/v0.27.0/`**（被 patch 的上游 `pi-web` tag `v0.27.0` `5b5b6ff0`）。
 > **v0.24.1（2026-12-24）**：已 rebase 到 `pi-web` tag `v0.24.1`（`21625617`），`patches/v0.24.1/` 7 条全新生成 —— **全部干净应用、零 `.rej`**（仅上下文行号漂移）；pristine v0.24.1 验证 worktree 按序 apply 全绿（7/7）+ 逆序 reverse 回 pristine 全 PASS；`assemble-payload.mjs` 的 `PI_WEB_PATCH_TAG` 已切至 `v0.24.1`（构建脚本常量随本轮发布更新）。
 > **v0.22.0（2026-12-10）**：上游 #1979 把 `~/ ` 判断抽出为 `isHomeRelative()`（win32 `~\` 一并支持）并在 `app/api/cwd/validate/route.ts` 导入，致 `0003-cwd-hdc-path-alias-normalize` 与 `0005-directory-picker` 的 validate hunk **上下文漂移**（0005 叠加依赖 0003 先落）。处置：detached worktree 按序应用，0003 的 validate 手工重放 —— **采纳上游 `isHomeRelative`**，保留本补丁的 `if (!requested)` 检查与 hdc 别名归一化；其余 6 条按新基线重生成（hunk 行号顺移，语义逐字不变）；pristine v0.22.0 上按序 apply 全绿（7/7）+ 反向往返回 pristine 全 PASS；`assemble-payload.mjs` `PI_WEB_PATCH_TAG=v0.22.0`。
 > **301 退场（2026-11-24）**：`0007-sync-daemon-settings-tab` 已移除（中枢服务同步对接由 `pi-desktop` 单独提供，本工程不再内嵌 sync-daemon）；故目录内编号保留空洞（0006 早在 v0.12.1 并入 0005，0007 本轮退役），不复用既有编号。
@@ -18,7 +18,7 @@
 > **v0.14.2（2026-11-04）**：补丁领域 6 个文件在 v0.14.1→v0.14.2 均无变更 ⇒ `patches/v0.14.1/` 六条直接拷贝为 `patches/v0.14.2/`（逐字节相同），零漂移；已在本轮 pristine v0.14.2 上按序应用 + 反向往返回 pristine PASS；`assemble-payload.mjs` `PI_WEB_PATCH_TAG=v0.14.2`。
 > **v0.15.0（2026-11-05）**：上游唯一补丁领域交集是 session-export（`1fbf6c6` 删除被 pi 1.5.0 迭代模板废弃的 `patchExportHtml()`），与本工程 `0004-session-export-runtime-identity-guard` 的 `exportSession()` 改动区域**不重叠** ⇒ `patches/v0.14.2/` 六条直接拷贝为 `patches/v0.15.0/`（逐字节相同）；已在 pristine v0.15.0 上按序累计 dry-run 全绿（14/14，含 hos/android 集合）；`assemble-payload.mjs` `PI_WEB_PATCH_TAG=v0.15.0`。
 
-目录名 = 被 patch 的那一侧的上游 tag（当前 **`v0.25.0`**，即 `pi-web` `167d493f`）。
+目录名 = 被 patch 的那一侧的上游 tag（当前 **`v0.27.0`**，即 `pi-web` `5b5b6ff0`）。
 上游升级时**新建目录**、旧目录保留可追溯，并同步
 `scripts/assemble-payload.mjs` 的 `PI_WEB_PATCH_TAG`。
 
@@ -29,9 +29,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文件 | `patches/v0.25.0/0000-plugin-platform.patch`（UTF-8 / LF，**与 `pi-desktop` 的同名补丁逐字相同**） |
+| 文件 | `patches/v0.27.0/0000-plugin-platform.patch`（UTF-8 / LF，**与 `pi-desktop` 的同名补丁逐字相同**） |
 | 全局编号 | `P014-1` |
-| 打补丁的上游 | `pi-web` tag **`v0.25.0`**（`167d493f`） |
+| 打补丁的上游 | `pi-web` tag **`v0.27.0`**（`5b5b6ff0`） |
 | 为什么编号是 `0000-` | 本工程 v0.25.0 目录下已有 `0001`–`0008`；该补丁与它们**无交集**（只新增文件 + 7 处最小插入），但必须先落，故用 `0000` 前缀，避免与既有编号冲突、也不打乱既有补丁的文件名 |
 | **触发条件** | 需求 `014-plugin-platform`：pi-web 无 UI 插件插槽（ADR 0008 收窄；CONTRIBUTING 拒收 UI slots beyond a web card）。插件平台需要面板标签页槽与**可动态注册**的设置分区 |
 | **实施时机** | 构建期，与其它补丁同一阶段：`prepare-next` / `assemble-payload` 的补丁阶段按文件名排序幂等应用，构建后回退；`../pi-web` 在构建窗口外保持 pristine |
@@ -40,6 +40,16 @@
 | **载荷门禁** | `assemble-payload` 的 `PI_WEB_PATCH_MARKERS` 含 `platform-plugins` —— 补丁「应用了但没进产物」会被拦下 |
 | **回退方式** | 在同一阶段反向应用；本工程关停/回退脚本按登记清单处理 |
 | **规格 / 设计** | 父工程 `specs/014-plugin-platform/`、`docs/014-插件机制.md` |
+
+## 0.0 v0.27.0 rebase 记录（2027-01-01）
+
+| 项 | 内容 |
+|---|---|
+| 上游基线 | `pi-web` tag **`v0.27.0`**（`5b5b6ff0`）· `pi` tag **`v1.12.0`**（`145f6b3a1f`） |
+| 生成方式 | 独立 detached worktree @ `v0.27.0`；`v0.26.1` 补丁逐条 `git apply --reject` → 冲突 hunk 手工重放 → 逐条 commit → `git diff` 导出 `patches/v0.27.0/<同名>.patch`；UTF-8 / LF |
+| 上游变更（v0.26.1→v0.27.0） | 177 提交 / 528 文件：手机远程访问增强、长会话/多任务性能优化、通知增强、远程桌面插件、复制会话到其他项目、项目移动关联新路径、失败重试、法语界面（新增 `lib/i18n/messages/fr.ts`）、双会话 cookie（#2476）、目录选择器键盘导航（#2597）等 |
+| 冲突与处置 | ① `components/DirectoryPicker.tsx`（`0005`）语义冲突：保留我方根 Tab/根围栏/无手动路径输入/权限流，移植上游 #2597 列表键盘导航（方向键/Home/End/左右进目录与返回）、Escape `stopPropagation`、错误提示移出滚动区、`busy` 禁用与 aria 改进；② `app/api/cwd/browse/route.ts`（`0002`/`0003`/`0005`）合并上游 `isPermissionError`（EACCES/EPERM → 403）与现有 roots/contract/路径别名/权限流；③ 新法语包 `fr.ts` 补入 `plugins.*` 7 键 + `directoryPicker.*` 6 键 |
+| 验证 | pristine v0.27.0 worktree 顺序 apply 全绿（6/6）；反序 reverse 后 `git status --porcelain` 为空；i18n 七语言包键集/占位符一致 |
 
 ## 0.0 v0.26.1 rebase 记录（2026-12-28）
 

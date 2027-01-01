@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 120   # next build 全量 + assemble-payload + hvigor，首跑留足余量
     env:
       PI_SHA: 145f6b3a1f9239e82e587ad60a17290227ae1b55
-      PI_WEB_SHA: 5e5d582f24409adcbe4f81cdb22e485f3bc66696
+      PI_WEB_SHA: 5b5b6ff0935f74289488d097ea9d85a43f577dc6
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
       - name: Checkout pi-desktop-ark
@@ -58,9 +58,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch v0.26.1 https://github.com/agegr/pi-web.git ../pi-web
+          git clone --depth 1 --branch v0.27.0 https://github.com/agegr/pi-web.git ../pi-web
           actual=$(git -C ../pi-web rev-parse HEAD)
-          echo "pi-web @ ${actual}（tag v0.26.1，期望 ${PI_WEB_SHA}）"
+          echo "pi-web @ ${actual}（tag v0.27.0，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
 
       - name: 检出父工程品牌素材（pi-workspace assets → ../assets）

@@ -5,7 +5,7 @@
  * 流程：前置检查 →（node_modules 缺失时）npm ci → 补丁幂等应用 → next build --webpack
  *      → 平台原生件盘点（只统计） → 轮换预览密钥 → 断言 .next/BUILD_ID → 回退补丁。
  *
- * 前置：同级目录存在 ../pi-web（v0.26.1）与 ../pi（pi v1.12.0，npm 从它解析 @earendil-works/*）。
+ * 前置：同级目录存在 ../pi-web（v0.27.0）与 ../pi（pi v1.12.0，npm 从它解析 @earendil-works/*）。
  *
  * 来源：移植自 `pi-desktop-hos/scripts/prepare-next.mjs`（该工程已**停止维护归档**：
  * https://github.com/fellow99/pi-desktop-hos）。本工程自 0.26.1 起载荷**自闭环**，
@@ -29,7 +29,7 @@ const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const piWebRoot = resolve(projectRoot, '../pi-web');
 const piRoot = resolve(projectRoot, '../pi');
 
-const EXPECTED_PI_WEB_VERSION = '0.26.1';
+const EXPECTED_PI_WEB_VERSION = '0.27.0';
 const LOG = '[prepare-next]';
 
 const KEEP_PATH_MARKERS = ['linux-arm64', 'arm64', 'ohos'];
@@ -101,7 +101,7 @@ function* walkFiles(dir) {
 // ── 0. 前置检查 ───────────────────────────────────────────────────────
 banner('0. 前置检查');
 if (!existsSync(piWebRoot)) {
-  fail(`pi-web 未找到：${piWebRoot}（期望与本工程同级；上游基线 pi-web v0.26.1）`);
+  fail(`pi-web 未找到：${piWebRoot}（期望与本工程同级；上游基线 pi-web v0.27.0）`);
 }
 if (!existsSync(piRoot)) {
   fail(`pi 未找到：${piRoot}（期望与本工程同级；上游基线 pi v1.12.0，pi-web 的 @earendil-works/* 由它解析）`);
@@ -286,7 +286,7 @@ function applyUpstreamPatches(piWebDir, tag) {
   return applied;
 }
 
-const PI_WEB_PATCH_TAG = 'v0.26.1';
+const PI_WEB_PATCH_TAG = 'v0.27.0';
 const patchesApplied = applyUpstreamPatches(piWebRoot, PI_WEB_PATCH_TAG);
 console.log(`${LOG} 本轮新应用补丁 ${patchesApplied} 条（目录 patches/${PI_WEB_PATCH_TAG}/）`);
 

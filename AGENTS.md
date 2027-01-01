@@ -15,8 +15,8 @@ ArkTS 宿主（UIAbility + **ArkWeb**）加载端上 `pi-web` 服务，该服务
 
 - 应用名 / 包名：`Pi Desktop Ark` / `top.fellow99.pi.PiDesktopArk`
 - 目标设备：`2in1` / `tablet` / `phone` / `tv`（第 0 级真机已过：2in1 / tablet / phone；tv 未测）
-- 版本：`0.26.1` / `versionCode` `2601`（tag `v0.26.1`；本轮构建/真机验证待执行；0.17.0 轮真机已验，见 `docs/004-真机验证记录-0.17.0.md`）
-- 上游基线：`pi` **v1.12.0** + `pi-web` **v0.26.1**
+- 版本：`0.27.0` / `versionCode` `2700`（tag `v0.27.0`；本轮构建/验证记录见父工程 logs；0.17.0 轮真机已验，见 `docs/004-真机验证记录-0.17.0.md`）
+- 上游基线：`pi` **v1.12.0** + `pi-web` **v0.27.0**
 - 构建顺序：载荷**自闭环** —— 本工程 `scripts/prepare-next.mjs` → `collect-pi.mjs` 产出 `pi-dist/`，再 `assemble-payload.mjs` 组装投放（详见 README「构建」⓪；0.25 及以前曾依赖 `../pi-desktop-hos/pi-dist`，hos 已归档移除）
 
 **⚠️ 运行形态**：编译期固定为 **compat（`--jitless`）**（`entry/src/main/ets/common/BuildConfig.ets` 的 `NODE_MODE`）。
@@ -36,7 +36,7 @@ ArkTS 宿主（UIAbility + **ArkWeb**）加载端上 `pi-web` 服务，该服务
 | `scripts/` | 载荷自闭环构建链（`prepare-next.mjs` → `collect-pi.mjs` → `assemble-payload.mjs` 为核心）、品牌化（`brand-assets.mjs` 本工程图标 / `web-branding.mjs` pi-dist 副本）、jitless 裁剪链 |
 | `specs/` | 规格文档集（`011` 版本 / `013` 品牌化 / `1XX` 基础 / `204` Git） |
 | `docs/` | 工程规划、能力复刻评估、ACL 评估/配置、真机记录 |
-| `patches/` | 上游 `pi-web` 补丁（`v0.26.1/` 6 条幂等可逆文件） |
+| `patches/` | 上游 `pi-web` 补丁（`v0.27.0/` 6 条幂等可逆文件） |
 
 **构建前提**：依赖 `ohpm` 中心仓运行时包；需 `DEVECO_SDK_HOME` 与 `hvigorw`；脱离开源目录会失败。
 
