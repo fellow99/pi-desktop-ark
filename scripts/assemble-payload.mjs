@@ -61,7 +61,9 @@ import { applyJitlessShape } from './jitless-shape.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** 项目根 = scripts/ 的上一级 */
 const PROJECT_ROOT = path.resolve(HERE, '..');
-const DEFAULT_FROM = path.resolve(PROJECT_ROOT, '..', 'pi-desktop-hos', 'pi-dist');
+const DEFAULT_FROM = path.join(PROJECT_ROOT, 'pi-dist');
+// 自闭环（0.26.1 起）：pi-dist 由本工程 scripts/collect-pi.mjs 产出（prepare-next → collect-pi）。
+// 历史口径：曾默认 `../pi-desktop-hos/pi-dist`（旧壳载荷）；hos 已停止维护归档，不再依赖。
 /** 载荷投放目录 = HAP 的 `resources/resfile/pi-web/`（**安装后落盘的真实目录**，Node 的 fs 可读） */
 const RESFILE_PAYLOAD_DIR = path.join(PROJECT_ROOT, 'entry', 'src', 'main', 'resources', 'resfile', 'pi-web');
 /** 路线 ①（诊断用）：整棵树原样投放；路线 ② 完全不碰这个形态 */
@@ -173,7 +175,7 @@ function usage() {
   return [
     '用法：node scripts/assemble-payload.mjs [选项]',
     '',
-    '  --from <dir>      pi 产物目录（默认 ../pi-desktop-hos/pi-dist）',
+    '  --from <dir>      pi 产物目录（默认本工程 pi-dist/，由 scripts/collect-pi.mjs 产出）',
     '  --out <dir>       路线 ① = 投放目录；路线 ② = 暂存目录（归档永远写到 resfile/pi-web/）',
     '  --route <r>       tar（默认，单个 tar.gz + pi-web.version，发版用）| readonly（诊断用，整树投放）',
     '  --apply           真正写盘（默认只做 dry run 并打印计划）',
@@ -593,8 +595,8 @@ async function sha256File(filePath) {
 
 // ── 上游补丁（pi-web）：应用到载荷组装里，**不靠手改工作树** ────────────────────
 /**
- * 本工程的上游补丁纪律（与 `pi-desktop-hos/patches/README.md` §「新增补丁时必须遵守的规则」
- * 及 `pi-desktop-hos/scripts/prepare-next.mjs` 阶段 1b 同一条）：
+ * 本工程的上游补丁纪律（源自 `pi-desktop-hos/patches/README.md` §「新增补丁时必须遵守的规则」
+ * 及 hos `prepare-next.mjs` 阶段 1b，现与本工程 `scripts/prepare-next.mjs` 阶段 1b 同一条）：
  *   ① **幂等**：先 `git apply --reverse --check`，命中即视为「已应用」→ 跳过（no-op）；
  *   ② **冲突即终止**：绝不 `--3way`，绝不覆盖上游工作树里的用户改动；
  *   ③ **可往返**：应用 → 反向 → 断言受影响文件的 SHA-256 逐条还原；
@@ -602,7 +604,7 @@ async function sha256File(filePath) {
  *   ⑤ **收尾还原**：默认跑完把 pi-web 还原成 pristine（`--keep-patches` 可留）。
  *
  * 为什么补丁要参与**载荷组装**而不是「构建前手工 apply 一下」：载荷（`--from`，默认
- * `../pi-desktop-hos/pi-dist`）是**已编译的 Next 产物** —— `.next/server/app/api/terminal/route.js`
+ * `pi-dist`）是**已编译的 Next 产物** —— `.next/server/app/api/terminal/route.js`
  * 是 webpack 打包后的 JS，源码补丁不重新编译就不会生效。因此本脚本按「补丁 → 编译 → 打包」
  * 的顺序自己把这件事做完，并在打包前用**标记串**断言产物真的换了，否则 exit 2：
  * 组装结果因此不再依赖「某个人记得在本地先 apply」，也不会静默产出旧载荷。
@@ -610,7 +612,7 @@ async function sha256File(filePath) {
 const PI_WEB_PATCH_TAG = 'v0.26.1';
 /** 被 patch 的上游工作树（与 prepare-next.mjs 同一个：`../pi-web`） */
 const DEFAULT_PI_WEB = path.resolve(PROJECT_ROOT, '..', 'pi-web');
-/** 补丁目录：按**被 patch 的上游 tag** 命名，与 pi-desktop-hos/patches/ 同构 */
+/** 补丁目录：按**被 patch 的上游 tag** 命名 */
 const DEFAULT_PATCH_DIR = path.join(PROJECT_ROOT, 'patches', PI_WEB_PATCH_TAG);
 /**
  * 载荷里必须出现的标记（每条补丁一个）—— 用来识别「pi-dist 还是旧编译产物」。
@@ -1229,7 +1231,7 @@ async function main() {
 
   if (!fs.existsSync(opts.from)) {
     console.error(`✗ 源目录不存在：${opts.from}`);
-    console.error('  用 --from <pi-dist 路径> 指定；旧壳的产物默认在 ../pi-desktop-hos/pi-dist。');
+    console.error('  用 --from <pi-dist 路径> 指定；默认为本工程 pi-dist/（先跑 scripts/prepare-next.mjs + collect-pi.mjs）。');
     return 2;
   }
   const fromStat = fs.statSync(opts.from);

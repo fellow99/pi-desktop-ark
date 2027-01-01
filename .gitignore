@@ -41,6 +41,13 @@ entry/src/main/resources/resfile/pi-web/
 # 只给 debug 构建的调试通道（`piTestScript`）用，发布前必须 `--clean`（合规 G9：发布包无调试入口）。
 entry/src/main/resources/resfile/devtest/
 
+# ── 自闭环载荷中间产物（**派生**，不入库）──
+# 由 scripts/prepare-next.mjs + collect-pi.mjs 产出，是 assemble-payload.mjs 的 --from 源：
+#   pi-dist/          pi-web 生产产物 + 裁剪后的 node_modules + web 品牌（数万文件，勿入库）
+#   .collect-pi-tmp/  collect-pi 的 npm pack 临时目录（WASM SWC 归档缓存）
+/pi-dist/
+/.collect-pi-tmp/
+
 # 本地签名材料目录（.p12/.cer/.p7b/.csr + material 解密密钥链，绝不入库）
 /.ohos/
 

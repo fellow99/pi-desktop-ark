@@ -1,9 +1,8 @@
 # build-hap.yml —— CI 构建**未签名** HAP（Pi Desktop · HarmonyOS Edition）
 #
 # 背景：
-#   - 本工程无 Electron 运行时：载荷 = ../../pi-desktop-hos 的 pi-dist（构建顺序红线，
-#     见 README「构建」⓪ 与 AGENTS.md §一）—— CI 里先克隆 pi-desktop-hos 并在其内
-#     跑 prepare-next + collect-pi，再回本工程 assemble-payload，重现本地顺序。
+#   - 本工程无 Electron 运行时：载荷自闭环 —— 在本工程内依次跑 prepare-next + collect-pi
+#     产出 pi-dist/，再 assemble-payload 组装投放（见 README「构建」⓪ 与 AGENTS.md §一）。
 #   - 签名材料零入库（build-profile.json5 入库版 signingConfigs 为空）⇒ CI 未签名；
 #     装机前本地补签名（signing.debug.local.json）。
 #   - 运行时不来自 sibling：@fellow99/node-bridge + @fellow99/node-runtime 走 ohpm 中心仓。
@@ -35,13 +34,12 @@ permissions:
 
 jobs:
   build-unsigned-hap:
-    name: hos 载荷 → ark assemble-payload → 未签名 HAP（ubuntu-24.04）
+    name: 载荷构建 → assemble-payload → 未签名 HAP（ubuntu-24.04）
     runs-on: ubuntu-24.04
     timeout-minutes: 120   # next build 全量 + assemble-payload + hvigor，首跑留足余量
     env:
       PI_SHA: 145f6b3a1f9239e82e587ad60a17290227ae1b55
       PI_WEB_SHA: 5e5d582f24409adcbe4f81cdb22e485f3bc66696
-      HOS_SHA: 1a093650c595491d382bdfe977b74565fe6ab8c1
     steps:
       # ── 检出 ────────────────────────────────────────────────────────────────
       - name: Checkout pi-desktop-ark
@@ -64,21 +62,6 @@ jobs:
           actual=$(git -C ../pi-web rev-parse HEAD)
           echo "pi-web @ ${actual}（tag v0.26.1，期望 ${PI_WEB_SHA}）"
           [ "${actual}" = "${PI_WEB_SHA}" ] || { echo "::error::pi-web 与钉住的 commit 不一致"; exit 1; }
-
-      - name: 克隆兄弟 pi-desktop-hos（载荷源红线：collect-pi 必须先于本工程 assemble-payload）
-        shell: bash
-        run: |
-          set -euo pipefail
-          # 载荷源钉 hos **main 的 commit**（EXPECTED_PI_WEB_VERSION / 补丁目录
-          # 已升到 pi-web v0.26.1，与本工作流钉的 pi-web v0.26.1 对齐）。
-          # 不按 release tag 钉，按 main commit 钉（SHA 断言照常防漂移）。
-          # 全量克隆（非 --depth 1）：浅克隆 + 刚推送的 sha checkout 曾实测
-          # “unable to read tree”竞态；hos 仓库纯代码，体积小，全量克隆更稳。
-          git clone https://github.com/fellow99/pi-desktop-hos.git ../pi-desktop-hos
-          git -C ../pi-desktop-hos checkout ${HOS_SHA}
-          actual=$(git -C ../pi-desktop-hos rev-parse HEAD)
-          echo "pi-desktop-hos @ ${actual}（main 钉，期望 ${HOS_SHA}）"
-          [ "${actual}" = "${HOS_SHA}" ] || { echo "::error::pi-desktop-hos 与钉住的 commit 不一致"; exit 1; }
 
       - name: 检出父工程品牌素材（pi-workspace assets → ../assets）
         shell: bash
@@ -130,24 +113,22 @@ jobs:
           node -v
           which hvigorw ohpm
 
-      - name: Ensure ffmpeg（hos collect-pi 的 web 品牌步需要图标生成）
+      - name: Ensure ffmpeg（collect-pi 的 web 品牌步需要图标生成）
         shell: bash
         run: |
           if command -v ffmpeg >/dev/null 2>&1; then ffmpeg -version | head -1; exit 0; fi
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           ffmpeg -version | head -1
 
-      # ── ① hos 侧载荷（构建顺序红线：先 hos collect-pi，再 ark assemble-payload）──
-      - name: hos prepare-next（pi-web npm ci → 补丁幂等 → next build）
-        working-directory: ${{ github.workspace }}/../pi-desktop-hos
+      # ── ① 本工程载荷自闭环（prepare-next → collect-pi → assemble-payload）──────
+      - name: prepare-next（pi-web npm ci → 本工程补丁幂等 → next build）
         shell: bash
         run: |
           set -euo pipefail
           npm ci --prefix ../pi-web --no-audit --no-fund
           node scripts/prepare-next.mjs
 
-      - name: hos collect-pi（裁剪 + 品牌 + pi-dist.tar.gz；ark 的载荷源）
-        working-directory: ${{ github.workspace }}/../pi-desktop-hos
+      - name: collect-pi（组装 pi-dist：裁剪 + WASM SWC + 品牌）
         shell: bash
         run: PI_ASSETS_DIR="$GITHUB_WORKSPACE/../pi-workspace/assets" node scripts/collect-pi.mjs
 
@@ -166,7 +147,7 @@ jobs:
       - name: ohpm install（node-bridge 0.1.0 + node-runtime 24.2.0；oh_modules 已 gitignore）
         run: ohpm install
 
-      - name: assemble-payload --apply（补丁 → 裁剪 → resfile/pi-web/pi-web.tar.gz + 品牌）
+      - name: assemble-payload --apply（补丁标记校验 → 裁剪 → resfile/pi-web/pi-web.tar.gz + 品牌）
         run: node scripts/assemble-payload.mjs --apply
 
       # ── ③ hvigor（未签名）──────────────────────────────────────────────────

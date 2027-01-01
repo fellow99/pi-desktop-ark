@@ -1,7 +1,8 @@
 # Pi Desktop · HarmonyOS Edition（`pi-desktop-ark`）
 
-> **定位：HarmonyOS Edition**（HarmonyOS 版）—— Pi Desktop 的两个鸿蒙版别之一；另一个是 `pi-desktop-hos`
-> （**Electron on HarmonyOS Edition**，Electron-on-鸿蒙运行时）。本版**不带任何 Chromium/Electron**：
+> **定位：HarmonyOS Edition**（HarmonyOS 版）—— Pi Desktop 的鸿蒙版别（另一个 Electron-on-鸿蒙版别
+> `pi-desktop-hos` 已**停止维护归档**：[github.com/fellow99/pi-desktop-hos](https://github.com/fellow99/pi-desktop-hos)，
+> 本工程自 0.26.1 起不再依赖它的 pi-dist 载荷，改为本工程自闭环产出）。本版**不带任何 Chromium/Electron**：
 > **进程内 Node.js 运行时**（`@fellow99/node-bridge`）+ 端上 `pi-web` 服务 + **ArkWeb** 渲染前端；
 > 功能目标是与 Electron on HarmonyOS 版对齐。
 
@@ -52,18 +53,21 @@ pi-desktop-ark/
 ## 构建
 
 ```bash
-# ⓪ 前置（顺序坑，0.17.0 轮实战踩中）：本工程载荷源 = ../pi-desktop-hos/pi-dist（DEFAULT_FROM）。
-#    必须先完成 hos 侧「pi-web npm ci + prepare-next + collect-pi」（产出 0.26.1 pi-dist），
-#    再跑本工程 assemble-payload --apply；否则会镜像 hos 上一版 pi-dist
-#    ⚠ 反向坑：本脚本会把「打过本工程补丁并重编」的 .next 镜像回 ../pi-desktop-hos/pi-dist/.next，
-#      之后若还想重出 hos 的载荷，必须重跑 hos 的 prepare-next 全链（见 hos AGENTS.md「构建顺序红线」）。
-#    （marker 是文本标记，跨版本同名不会缺失，不能当新鲜度依据）。
+# ⓪ 载荷自闭环（0.26.1 起）：本工程自己产出 pi-dist，不依赖 ../pi-desktop-hos。
+#    顺序：prepare-next（pi-web npm ci + 本工程补丁幂等 + next build）→ collect-pi（组装
+#    pi-dist：裁剪 node_modules + 内置 WASM SWC + web 品牌）→ assemble-payload（补丁标记
+#    校验 → 裁剪 → resfile/pi-web/pi-web.tar.gz + 版本）。
+#    前置：同级目录存在 ../pi-web（v0.26.1）、../pi（pi v1.12.0）、../assets（品牌物料）。
 #    载荷新鲜度断言以包内 package.json 版本 + 运行时 /api/app-update 为准（docs/004 §7）。
 
-# ① 安装依赖（主包 API + 运行时引擎，均来自 ohpm 中心仓）—— 必须先做，否则 HAP 里没有 Node
+# ⓪½ 依赖安装（主包 API + 运行时引擎，均来自 ohpm 中心仓）—— 必须先做，否则 HAP 里没有 Node
 ohpm install                              # @fellow99/node-bridge@0.1.0 + @fellow99/node-runtime@24.2.0
 
-# ② 载荷组装（打补丁 → 重编/镜像 pi-dist → 裁剪 → resfile/pi-web/pi-web.tar.gz + 版本）
+# ① 载荷生产（pi-dist/ 派生目录，不入库）
+node scripts/prepare-next.mjs             # pi-web npm ci（缺时）+ 补丁幂等 + next build --webpack + 回退补丁
+node scripts/collect-pi.mjs               # 组装 pi-dist/（依赖闭包裁剪 + WASM SWC + 品牌）
+
+# ② 载荷组装（补丁标记校验 → 裁剪 → resfile/pi-web/pi-web.tar.gz + 版本）
 node scripts/assemble-payload.mjs --apply
 
 # ③ 构建 HAP
