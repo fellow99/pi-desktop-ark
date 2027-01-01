@@ -15,7 +15,7 @@ ArkTS 宿主（UIAbility + **ArkWeb**）加载端上 `pi-web` 服务，该服务
 
 - 应用名 / 包名：`Pi Desktop Ark` / `top.fellow99.pi.PiDesktopArk`
 - 目标设备：`2in1` / `tablet` / `phone` / `tv`（第 0 级真机已过：2in1 / tablet / phone；tv 未测）
-- 版本：`0.27.0` / `versionCode` `2700`（tag `v0.27.0`；本轮构建/验证记录见父工程 logs；0.17.0 轮真机已验，见 `docs/004-真机验证记录-0.17.0.md`）
+- 版本：`0.27.0` / `versionCode` `2700`（tag `v0.27.0`；本轮构建/验证记录见父工程 `logs/20270101-1/`；0.17.0 轮真机已验，见 `docs/004-真机验证记录-0.17.0.md`）
 - 上游基线：`pi` **v1.12.0** + `pi-web` **v0.27.0**
 - 构建顺序：载荷**自闭环** —— 本工程 `scripts/prepare-next.mjs` → `collect-pi.mjs` 产出 `pi-dist/`，再 `assemble-payload.mjs` 组装投放（详见 README「构建」⓪；0.25 及以前曾依赖 `../pi-desktop-hos/pi-dist`，hos 已归档移除）
 
