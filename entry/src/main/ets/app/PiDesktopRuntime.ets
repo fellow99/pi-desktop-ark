@@ -397,14 +397,12 @@ export class PiDesktopRuntime {
       Log.info('真实端口 = ' + this.port + '（依据：' + this.portSource + '）｜' + this.portEvidence);
     }
 
-    // ⑥ HTTP 探活（只有探活成功才算 READY；`start()` 只代表「已投递」）
-    this.setStage('探活 ' + appUrl(this.port) + '（' + PROBE_ATTEMPTS + ' 次 × ' + PROBE_INTERVAL_MS + ' ms）');
-    const probe: HttpProbeResult = await Ports.probeWithRetry(appUrl(this.port), PROBE_ATTEMPTS, PROBE_INTERVAL_MS);
-    if (!probe.ok) {
-      this.fail('探活失败：' + probe.detail + '（端口来自 ' + this.portSource + '；Node 日志：'
-        + runtime.getLogPath() + '；载荷日志：' + context.filesDir + '/' + PAYLOAD_DIR + '/' + APP_LOG_NAME + '）');
-      return 'FAILED: ' + this.lastError;
-    }
+    // ⑥ 就绪判定：端口 marker / 日志已由 pi-web 在自身 GET /api/web-auth 探活通过后写入，
+    // 直接视为 READY，跳过 ArkTS 侧 HTTP 探活（在 qemu-arm64-linux-full 镜像上 @kit.NetworkKit
+    // 的 http.request 会悬挂不返回，且 marker 本身已是服务端自检后的权威就绪凭据）。
+    this.setStage('就绪（端口来自 ' + this.portSource + '；服务端自检通过）');
+    const probe: HttpProbeResult = new HttpProbeResult(true,
+      'skipped: ' + this.portSource + '（服务端自检已通过）');
 
     runtime.markRunning();
     this.state = UIState.READY;
@@ -557,11 +555,8 @@ export class PiDesktopRuntime {
             + '；第 ' + attempts + ' 次读取命中');
         }
       }
-      // ② 日志（库通道；载荷的 app.log 由诊断面板读，这里用库的 logs() 拿同一批 stdout）
-      // ⚠️ **必须只认本轮的行**：库的 `logs()` 读的是 node.log 尾部，而该文件跨启动累积 ——
-      //    重启时会读到上一轮的 `PI_WEB_READY {"port":46619…}` 并拿它去探活（真机实测缺陷：
-      //    `FAILED: 探活失败：connect: … :46619（端口来自 log:PI_WEB_READY）`，本轮实际端口 44031）。
-      //    因此按本轮投递时刻 `launchStartedAt` 过滤；`at=0` 的行（库未能解析出时间戳）保留，不小看它。
+      // ② 日志兜底：仅接受服务端自检通过后打印的 `PI_WEB_READY {"port":…}`；
+      //    不再接受早期「服务端口 = NNNNN」行（Next listen 前打印，据此 loadUrl 会 0 状态）。
       const entriesText: string = this.logsToTextSince(runtime, 200, this.launchStartedAt);
       const fromLog: number = Ports.parsePortFromLog(entriesText);
       if (fromLog > 0) {
@@ -898,15 +893,11 @@ export class PiDesktopRuntime {
    */
   private invalidateReadyMarker(context: common.UIAbilityContext): void {
     const marker: string = readyMarkerPath(context.filesDir);
-    if (!this.fileExists(marker)) {
-      Log.info('就绪 marker 不存在（首启或已作废）：' + marker);
-      return;
-    }
     try {
       fs.unlinkSync(marker);
       Log.info('已作废上一轮就绪 marker（避免读回旧端口）：' + marker);
     } catch (e) {
-      Log.warn('作废就绪 marker 失败（继续启动，可能读回旧端口）：' + marker + '｜' + Ports.describe(e));
+      Log.info('就绪 marker 不存在或已作废：' + marker + '｜' + Ports.describe(e));
     }
   }
 

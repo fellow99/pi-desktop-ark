@@ -125,14 +125,8 @@ export class Ports {
         return fromReady;
       }
     }
-    // 退化：载荷还会打印「服务端口 = NNNNN」（起服务之前的日志行）
-    const portAt: number = text.lastIndexOf('服务端口 =');
-    if (portAt >= 0) {
-      const value: number = Ports.portAfterKey(text, '服务端口 =', portAt - 16);
-      if (value > 0) {
-        return value;
-      }
-    }
+    // 不再接受「服务端口 = NNNNN」早报行：该行打印于 Next 真正 listen 之前，
+    // 直接据此 loadUrl 会得到 httpStatusCode:0。必须等 PI_WEB_READY / marker。
     return 0;
   }
 
